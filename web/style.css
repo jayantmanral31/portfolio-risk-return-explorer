@@ -289,3 +289,16 @@ footer { padding: 25px 0 38px; color: #74797f; text-align: center; font-size: 12
   .examples-grid { grid-template-columns: 1fr; }
   .data-section { padding: 20px; }
 }
+
+/* Keep the data text on a full-width row below its heading. */
+.data-copy { grid-column: 1 / -1; }
+.example-card { min-height: 225px; }
+.example-card .example-metrics {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin: 0 0 16px;
+  color: #4f5459;
+  font-size: 12px;
+  line-height: 1.5;
+}

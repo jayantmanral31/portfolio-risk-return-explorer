@@ -1,8 +1,9 @@
 const API_BASE = window.PORTFOLIO_API_BASE || "https://portfolio-risk-return-explorer.onrender.com";
 const examples = {
-  beginner: {Nifty_50:35, Bank_Nifty:15, Gold:30, Silver:20},
-  intermediate: {Nifty_50:35, Bank_Nifty:20, Gold:20, Silver:10, Bitcoin:10, Ethereum:5},
-  advanced: {Nifty_50:10, Bank_Nifty:20, Gold:5, Silver:5, Bitcoin:35, Ethereum:25}
+  // Historical grid-search examples: highest CAGR within each drawdown band.
+  beginner: {Nifty_50:30, Bank_Nifty:10, Gold:55, Ethereum:5},
+  intermediate: {Bank_Nifty:5, Gold:65, Bitcoin:20, Ethereum:10},
+  advanced: {Gold:55, Bitcoin:30, Ethereum:15}
 };
 let config;
 let weights = {...examples.intermediate};
@@ -44,6 +45,11 @@ function updateTotal() {
   document.getElementById("weightTotal").textContent = `${total}%`;
   const summary = Object.entries(weights).map(([key, value]) => `${config.assets[key].label} ${value}%`).join(" · ");
   document.getElementById("selectedSummary").textContent = summary || "No assets selected yet.";
+}
+
+function closeAssetPopover() {
+  popover.hidden = true;
+  buttons.forEach(button => button.setAttribute("aria-expanded", "false"));
 }
 
 function showGroup(group) {
@@ -137,10 +143,16 @@ async function calculate(scrollToResults = true) {
 buttons.forEach(button => button.addEventListener("click", () => showGroup(button.dataset.group)));
 document.getElementById("calculateButton").addEventListener("click", calculate);
 document.querySelectorAll(".example-button").forEach(button => button.addEventListener("click", () => {
-  weights = {...examples[button.dataset.example]}; updateTotal(); popover.hidden = true; buttons.forEach(item => item.setAttribute("aria-expanded","false")); calculate();
+  weights = {...examples[button.dataset.example]}; updateTotal(); closeAssetPopover(); calculate();
 }));
 document.addEventListener("click", event => {
-  if (!event.target.closest(".asset-control")) { popover.hidden = true; buttons.forEach(button => button.setAttribute("aria-expanded","false")); }
+  if (!event.target.closest(".asset-control")) closeAssetPopover();
+});
+document.querySelector(".asset-control").addEventListener("pointerleave", event => {
+  if (event.pointerType === "mouse" || event.pointerType === "pen") closeAssetPopover();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeAssetPopover();
 });
 window.addEventListener("resize", () => { if (lastChart.length) chart(lastChart); });
 loadConfig().catch(error => { message.textContent = `Could not load data: ${error.message}`; message.classList.add("error"); });
