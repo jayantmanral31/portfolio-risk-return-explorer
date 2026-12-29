@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio Risk &amp; Return Explorer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">Portfolio Risk <span>&amp;</span> Return Explorer</a>
+    <nav><a class="active" href="#explorer">Explorer</a><a href="#examples">Examples</a><a href="#data">Data</a></nav>
+  </header>
+  <main id="top">
+    <section class="intro" id="explorer">
+      <p class="eyebrow">HISTORICAL PORTFOLIO ANALYSIS</p>
+      <h1>Portfolio Risk &amp; Return Explorer</h1>
+      <p class="lead">Build a sample mix and explore how it performed across market history.</p>
+      <p class="notice"><strong>Historical analysis only.</strong> This tool does not predict future returns or give personalized investment advice.</p>
+    </section>
+
+    <section class="workspace">
+      <div class="calculator-head"><div><p class="eyebrow">YOUR PORTFOLIO</p><h2>Set your mix</h2></div><div class="head-tools"><p class="weight-total">Total weight <strong id="weightTotal">0%</strong></p><span class="help-wrap"><button class="help-button" type="button" aria-label="Help: choosing assets">?</button><span class="help-popup" role="tooltip" hidden>Choose assets and assign weights. Example: Nifty 50 60% and Gold 40%. The weights must total 100%.</span></span></div></div>
+      <div class="controls-grid">
+        <div class="asset-control">
+          <label class="field-label">Choose assets and weights</label>
+          <div class="asset-groups">
+            <button class="group-button" type="button" data-group="Indexes" aria-expanded="false">Indexes <span>⌄</span></button>
+            <button class="group-button" type="button" data-group="Metals" aria-expanded="false">Metals <span>⌄</span></button>
+            <button class="group-button" type="button" data-group="Crypto" aria-expanded="false">Crypto <span>⌄</span></button>
+          </div>
+          <div class="asset-popover" id="assetPopover" hidden></div>
+          <p class="helper">Choose assets and make the total weight 100%.</p>
+          <p class="selected-summary" id="selectedSummary">Loading example mix…</p>
+        </div>
+        <div class="field"><label class="field-label" for="startDate">Start date</label><input id="startDate" type="date"></div>
+        <div class="field"><label class="field-label" for="endDate">End date</label><input id="endDate" type="date"></div>
+        <div class="field"><label class="field-label" for="startingValue">Starting value (INR)</label><input id="startingValue" type="number" min="1" step="1000" value="100000"></div>
+      </div>
+      <div class="action-row"><p id="formMessage" class="form-message" aria-live="polite">Choose assets and set weights to 100%.</p><button id="calculateButton" class="primary-button" type="button">Calculate portfolio <span>→</span></button></div>
+
+      <section class="results">
+        <div class="results-heading"><div><p class="eyebrow">PORTFOLIO HISTORY</p><h2>Growth over time</h2></div><div class="head-tools"><p id="rangeLabel" class="range-label">Run a calculation to see results</p><span class="help-wrap"><button class="help-button" type="button" aria-label="Help: portfolio chart">?</button><span class="help-popup" role="tooltip" hidden>This chart shows the modeled portfolio value over time. Example: each point shows how ₹1,00,000 changed using the selected historical returns.</span></span></div></div>
+        <div class="chart-wrap" id="chartWrap"><div class="empty-chart">Your portfolio chart will appear here.</div></div>
+        <div class="metrics-grid" id="metricsGrid">
+          <article class="metric"><span>Ending value</span><strong>—</strong></article><article class="metric"><span>Total return</span><strong>—</strong></article><article class="metric"><span>CAGR</span><strong>—</strong></article><article class="metric"><span>Volatility</span><strong>—</strong></article><article class="metric"><span>Sharpe ratio</span><strong>—</strong></article><article class="metric"><span>Maximum drawdown</span><strong>—</strong></article>
+        </div>
+        <p class="assumption-note">Assumptions: weights reset each shared market day; crypto weekend returns are excluded; Sharpe uses a 0% risk-free rate.</p>
+      </section>
+    </section>
+
+    <section class="examples-section" id="examples">
+      <div class="section-heading"><div><p class="eyebrow">TRY A STARTING MIX</p><h2>Example portfolios by experience level</h2></div><div class="head-tools"><p>Illustrative historical mixes, not tailored recommendations.</p><span class="help-wrap"><button class="help-button" type="button" aria-label="Help: example portfolios">?</button><span class="help-popup" role="tooltip" hidden>These are sample mixes for exploring the tool. They do not say which portfolio is right for you.</span></span></div></div>
+      <div class="examples-grid">
+        <article class="example-card"><p class="example-tag">01 / LOWER CRYPTO EXPOSURE</p><h3>Beginner investor</h3><p>Nifty 50 35% · Bank Nifty 15% · Gold 30% · Silver 20%</p><button class="example-button" data-example="beginner">Try this example →</button></article>
+        <article class="example-card"><p class="example-tag">02 / MIXED ASSETS</p><h3>Intermediate investor</h3><p>Nifty 50 35% · Bank Nifty 20% · Gold 20% · Silver 10% · Bitcoin 10% · Ethereum 5%</p><button class="example-button" data-example="intermediate">Try this example →</button></article>
+        <article class="example-card"><p class="example-tag">03 / HIGHER CRYPTO EXPOSURE</p><h3>Advanced investor</h3><p>Nifty 50 10% · Bank Nifty 20% · Gold 5% · Silver 5% · Bitcoin 35% · Ethereum 25%</p><button class="example-button" data-example="advanced">Try this example →</button></article>
+      </div>
+    </section>
+
+    <section class="data-section" id="data"><div><p class="eyebrow">ABOUT THE DATA</p><h2>Data and assumptions</h2></div><span class="help-wrap"><button class="help-button" type="button" aria-label="Help: data and assumptions">?</button><span class="help-popup" role="tooltip" hidden>This section explains where the data came from, what its units mean, and what the model leaves out.</span></span><div class="data-copy">
+      <p>Yahoo Finance data downloaded using yfinance. The model uses daily Close prices without price adjustment.</p>
+      <p>Available shared-date range: 9 November 2017 to 29 December 2026. Only dates present for all six assets are used.</p>
+      <p><strong>Units:</strong> Nifty 50 and Bank Nifty in index points; Gold in INR per 10 grams; Silver in INR per kilogram; Bitcoin and Ethereum in INR per coin.</p>
+      <p>Index returns are historical proxies. Examples do not include dividends, transaction costs, taxes or slippage.</p>
+    </div></section>
+    <footer>Built for learning and historical analysis · No future-return promise</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
