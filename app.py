@@ -12,12 +12,12 @@ WEB = ROOT / "web"
 DB = ROOT / "portfolio_data.db"
 PORT = int(os.environ.get("PORT", "8000"))
 ASSETS = {
-    "Nifty_50": {"label": "Nifty 50", "group": "Indexes"},
-    "Bank_Nifty": {"label": "Bank Nifty", "group": "Indexes"},
-    "Gold": {"label": "Gold", "group": "Metals"},
-    "Silver": {"label": "Silver", "group": "Metals"},
-    "Bitcoin": {"label": "Bitcoin", "group": "Crypto"},
-    "Ethereum": {"label": "Ethereum", "group": "Crypto"},
+    "Nifty_50": {"label": "Nifty 50", "group": "Indexes", "unit": "index points"},
+    "Bank_Nifty": {"label": "Bank Nifty", "group": "Indexes", "unit": "index points"},
+    "Gold": {"label": "Gold", "group": "Metals", "unit": "INR per 10 grams"},
+    "Silver": {"label": "Silver", "group": "Metals", "unit": "INR per kilogram"},
+    "Bitcoin": {"label": "Bitcoin", "group": "Crypto", "unit": "INR per coin"},
+    "Ethereum": {"label": "Ethereum", "group": "Crypto", "unit": "INR per coin"},
 }
 
 
@@ -39,16 +39,20 @@ def calculate(data):
         raise ValueError("Check the dates and starting value.")
     cols = ", ".join('"' + key + '"' for key in weights)
     sql = f"SELECT date(Date) AS Date, {cols} FROM daily_returns WHERE date(Date) BETWEEN date(?) AND date(?) ORDER BY date(Date)"
+    price_sql = f"SELECT date(Date) AS Date, {cols} FROM close_prices WHERE date(Date) BETWEEN date(?) AND date(?) ORDER BY date(Date)"
     with sqlite3.connect(DB) as db:
         db.row_factory = sqlite3.Row
         rows = db.execute(sql, (start, end)).fetchall()
+        price_rows = db.execute(price_sql, (start, end)).fetchall()
     if len(rows) < 2:
         raise ValueError("Not enough shared dates in this range.")
+    prices_by_date = {row["Date"]: row for row in price_rows}
     value = starting
     peak = starting
     max_drawdown = 0.0
     daily = []
-    chart = [{"date": start, "value": value}]
+    history = []
+    chart = [{"date": rows[0]["Date"], "value": value}]
     for row in rows:
         change = sum(float(row[key] or 0) * weights[key] / 100 for key in weights)
         daily.append(change)
@@ -56,6 +60,14 @@ def calculate(data):
         peak = max(peak, value)
         max_drawdown = min(max_drawdown, value / peak - 1)
         chart.append({"date": row["Date"], "value": value})
+        price_row = prices_by_date.get(row["Date"])
+        history.append({
+            "date": row["Date"],
+            "portfolioReturn": change,
+            "portfolioValue": value,
+            "assetReturns": {key: float(row[key] or 0) for key in weights},
+            "assetPrices": {key: (float(price_row[key]) if price_row and price_row[key] is not None else None) for key in weights},
+        })
     days = max((date.fromisoformat(rows[-1]["Date"]) - date.fromisoformat(start)).days, 1)
     years = days / 365.25
     mean = sum(daily) / len(daily)
@@ -66,7 +78,7 @@ def calculate(data):
         "cagr": (value / starting) ** (1 / years) - 1,
         "volatility": volatility, "sharpe": mean * 252 / volatility if volatility else 0,
         "maxDrawdown": max_drawdown
-    }, "chart": chart, "rows": len(rows)}
+    }, "chart": chart, "rows": len(rows), "history": history}
 
 
 class Handler(BaseHTTPRequestHandler):

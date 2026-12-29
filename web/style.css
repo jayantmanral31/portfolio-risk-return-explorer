@@ -302,3 +302,31 @@ footer { padding: 25px 0 38px; color: #74797f; text-align: center; font-size: 12
   font-size: 12px;
   line-height: 1.5;
 }
+
+.report-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.secondary-button {
+  min-height: 44px;
+  border: 1px solid #25292d;
+  border-radius: 7px;
+  padding: 0 17px;
+  background: #fff;
+  color: #202327;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.secondary-button:hover:not(:disabled) { background: #25292d; color: #fff; }
+.secondary-button:disabled { color: #9a9da0; border-color: var(--line); cursor: not-allowed; }
+.report-actions p { margin: 0; color: #60656b; font-size: 13px; }
+@media (max-width: 600px) {
+  .report-actions { align-items: stretch; flex-direction: column; }
+  .secondary-button { width: 100%; }
+}

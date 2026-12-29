@@ -8,6 +8,7 @@ const examples = {
 let config;
 let weights = {...examples.intermediate};
 let lastChart = [];
+let lastReport = null;
 const popover = document.getElementById("assetPopover");
 const buttons = [...document.querySelectorAll(".group-button")];
 const message = document.getElementById("formMessage");
@@ -45,6 +46,8 @@ function updateTotal() {
   document.getElementById("weightTotal").textContent = `${total}%`;
   const summary = Object.entries(weights).map(([key, value]) => `${config.assets[key].label} ${value}%`).join(" · ");
   document.getElementById("selectedSummary").textContent = summary || "No assets selected yet.";
+  lastReport = null;
+  document.getElementById("downloadReportButton").disabled = true;
 }
 
 function closeAssetPopover() {
@@ -133,6 +136,14 @@ async function calculate(scrollToResults = true) {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Calculation failed.");
     showMetrics(result.metrics); chart(result.chart);
+    lastReport = {
+      result,
+      weights: {...weights},
+      startDate: document.getElementById("startDate").value,
+      endDate: document.getElementById("endDate").value,
+      startingValue: Number(document.getElementById("startingValue").value)
+    };
+    document.getElementById("downloadReportButton").disabled = false;
     document.getElementById("rangeLabel").textContent = `${result.rows} shared daily observations`;
     message.textContent = "Historical calculation complete.";
     if (scrollToResults) document.querySelector(".results").scrollIntoView({behavior:"smooth",block:"start"});
@@ -140,8 +151,86 @@ async function calculate(scrollToResults = true) {
   finally { button.disabled = false; button.innerHTML = 'Calculate portfolio <span>→</span>'; }
 }
 
+
+function reportNumber(value, digits = 2) {
+  return Number(value).toLocaleString("en-IN", {minimumFractionDigits: digits, maximumFractionDigits: digits});
+}
+
+function reportDate(value) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {day:"2-digit", month:"short", year:"numeric"});
+}
+
+function makeReportChart(points) {
+  const width = 1100, height = 360, pad = {left:80, right:25, top:20, bottom:42};
+  const values = points.map(point => point.value);
+  const low = Math.min(...values), high = Math.max(...values);
+  const span = high - low || 1, min = low - span * .08, max = high + span * .08;
+  const x = i => pad.left + i / Math.max(points.length - 1, 1) * (width - pad.left - pad.right);
+  const y = value => pad.top + (max - value) / (max - min) * (height - pad.top - pad.bottom);
+  const path = points.map((point, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(point.value).toFixed(1)}`).join(" ");
+  const grid = [0, 1, 2, 3].map(i => {
+    const value = max - (max - min) * i / 3, yy = y(value);
+    return `<line x1="${pad.left}" y1="${yy}" x2="${width-pad.right}" y2="${yy}" stroke="#dfe3e7"/><text x="8" y="${yy+5}" font-size="15" fill="#60656b">₹${(value/100000).toFixed(1)}L</text>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Historical portfolio value chart">${grid}<path d="${path}" fill="none" stroke="#202327" stroke-width="3"/><text x="${pad.left}" y="${height-10}" font-size="15" fill="#60656b">${points[0].date.slice(0,4)}</text><text x="${width-pad.right}" y="${height-10}" text-anchor="end" font-size="15" fill="#60656b">${points.at(-1).date.slice(0,4)}</text></svg>`;
+}
+
+function downloadReport() {
+  if (!lastReport) return;
+  const reportWindow = window.open("", "_blank");
+  if (!reportWindow) {
+    message.textContent = "Your browser blocked the report window. Allow pop-ups for this site, then try again.";
+    message.classList.add("error");
+    return;
+  }
+  const {result, weights: reportWeights, startDate, endDate, startingValue} = lastReport;
+  const metrics = result.metrics;
+  const selected = Object.keys(reportWeights);
+  const allocationRows = selected.map(key => `<tr><td>${config.assets[key].label}</td><td>${config.assets[key].group}</td><td>${reportWeights[key]}%</td><td>${config.assets[key].unit}</td></tr>`).join("");
+  const priceHead = `<tr><th>Date</th>${selected.map(key => `<th>${config.assets[key].label}<br><small>${config.assets[key].unit}</small></th>`).join("")}</tr>`;
+  const priceRows = result.history.map(row => `<tr><td>${reportDate(row.date)}</td>${selected.map(key => `<td>${row.assetPrices[key] == null ? "—" : reportNumber(row.assetPrices[key])}</td>`).join("")}</tr>`).join("");
+  const returnHead = `<tr><th>Date</th><th>Portfolio daily return</th><th>Portfolio value (INR)</th>${selected.map(key => `<th>${config.assets[key].label}<br>daily return</th>`).join("")}</tr>`;
+  const returnRows = result.history.map(row => `<tr><td>${reportDate(row.date)}</td><td>${(row.portfolioReturn * 100).toFixed(4)}%</td><td>${reportNumber(row.portfolioValue)}</td>${selected.map(key => `<td>${(row.assetReturns[key] * 100).toFixed(4)}%</td>`).join("")}</tr>`).join("");
+  const chartSvg = makeReportChart(result.chart);
+  const safeTitle = "Portfolio Risk and Return Report";
+  const reportHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${safeTitle}</title><style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing:border-box; } body { margin:0; color:#202327; font:11pt Arial,sans-serif; }
+    h1 { margin:0 0 5px; font-size:25pt; letter-spacing:-.5px; } h2 { margin:22px 0 9px; font-size:15pt; }
+    p { margin:5px 0; color:#50565c; } .eyebrow { color:#69727b; font-size:9pt; font-weight:bold; letter-spacing:1.5px; }
+    .notice { margin:14px 0; padding:9px 12px; border-left:3px solid #25292d; background:#f2f4f6; }
+    .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+    .stat { border:1px solid #dfe3e7; border-radius:7px; padding:10px; } .stat span { display:block; color:#69727b; font-size:9pt; margin-bottom:5px; } .stat strong { font-size:13pt; }
+    .chart { margin-top:10px; border:1px solid #e4e7ea; border-radius:7px; padding:10px; } .chart svg { width:100%; height:250px; }
+    table { width:100%; border-collapse:collapse; font-size:8pt; } th,td { border-bottom:1px solid #dfe3e7; padding:5px 6px; text-align:right; vertical-align:top; }
+    th { background:#f1f3f5; color:#30363b; font-size:7.5pt; text-align:right; } th:first-child, td:first-child { text-align:left; }
+    small { color:#69727b; font-weight:normal; } .page-break { break-before:page; } .foot { margin-top:12px; font-size:8.5pt; }
+    tr { break-inside:avoid; } thead { display:table-header-group; }
+    .section-note { margin-bottom:8px; font-size:9pt; }
+    </style></head><body>
+    <p class="eyebrow">HISTORICAL PORTFOLIO ANALYSIS</p><h1>${safeTitle}</h1>
+    <p>${reportDate(startDate)} – ${reportDate(endDate)} · ${result.rows.toLocaleString("en-IN")} shared daily observations</p>
+    <p class="notice"><strong>Historical analysis only.</strong> This report describes past data and is not investment advice or a prediction of future returns.</p>
+    <h2>Portfolio results</h2><div class="summary">
+      <div class="stat"><span>Starting value</span><strong>${money(startingValue)}</strong></div><div class="stat"><span>Ending value</span><strong>${money(metrics.endingValue)}</strong></div><div class="stat"><span>Total return</span><strong>${(metrics.totalReturn*100).toFixed(2)}%</strong></div>
+      <div class="stat"><span>CAGR</span><strong>${(metrics.cagr*100).toFixed(2)}%</strong></div><div class="stat"><span>Annualized volatility</span><strong>${(metrics.volatility*100).toFixed(2)}%</strong></div><div class="stat"><span>Maximum drawdown</span><strong>${(metrics.maxDrawdown*100).toFixed(2)}%</strong></div>
+      <div class="stat"><span>Sharpe ratio</span><strong>${metrics.sharpe.toFixed(2)}</strong></div><div class="stat"><span>Calculation basis</span><strong>Daily close returns</strong></div><div class="stat"><span>Risk-free assumption</span><strong>0%</strong></div>
+    </div>
+    <h2>Portfolio growth</h2><div class="chart">${chartSvg}</div>
+    <h2>Selected assets and weights</h2><table><thead><tr><th>Asset</th><th>Asset class</th><th>Portfolio weight</th><th>Price unit</th></tr></thead><tbody>${allocationRows}</tbody></table>
+    <p class="foot">Source: Yahoo Finance data downloaded using yfinance. Prices use daily Close without adjustment. Index returns are historical proxies; dividends, fees, taxes and slippage are not included. Crypto weekend returns are excluded because only shared dates are used.</p>
+    <section class="page-break"><p class="eyebrow">FULL HISTORICAL DATA</p><h1>Daily asset closing prices</h1><p class="section-note">Daily closing prices for the selected assets. Values use each asset’s unit shown in the column heading.</p><table><thead>${priceHead}</thead><tbody>${priceRows}</tbody></table></section>
+    <section class="page-break"><p class="eyebrow">FULL HISTORICAL DATA</p><h1>Daily returns and portfolio value</h1><p class="section-note">Returns are shown as percentages. Portfolio value starts at ${money(startingValue)} and compounds using the selected weights.</p><table><thead>${returnHead}</thead><tbody>${returnRows}</tbody></table></section>
+    <script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>`;
+  reportWindow.document.open();
+  reportWindow.document.write(reportHtml);
+  reportWindow.document.close();
+}
+
 buttons.forEach(button => button.addEventListener("click", () => showGroup(button.dataset.group)));
 document.getElementById("calculateButton").addEventListener("click", calculate);
+document.getElementById("downloadReportButton").addEventListener("click", downloadReport);
+["startDate", "endDate", "startingValue"].forEach(id => document.getElementById(id).addEventListener("input", () => { lastReport = null; document.getElementById("downloadReportButton").disabled = true; }));
 document.querySelectorAll(".example-button").forEach(button => button.addEventListener("click", () => {
   weights = {...examples[button.dataset.example]}; updateTotal(); closeAssetPopover(); calculate();
 }));
