@@ -164,17 +164,17 @@ function makeReportChart(points) {
   const width = 1100, height = 360, pad = {left:80, right:25, top:20, bottom:42};
   const values = points.map(point => point.value);
   const low = Math.min(...values), high = Math.max(...values);
-  const span = high - low || 1, min = low - span * .08, max = high + span * .08;
+  const span = high - low || 1, min = Math.max(0, low - span * .08), max = high + span * .08;
   const x = i => pad.left + i / Math.max(points.length - 1, 1) * (width - pad.left - pad.right);
   const y = value => pad.top + (max - value) / (max - min) * (height - pad.top - pad.bottom);
   const path = points.map((point, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(point.value).toFixed(1)}`).join(" ");
+  const label = value => value >= 100000 ? `₹${(value / 100000).toFixed(1)}L` : `₹${Math.round(value).toLocaleString("en-IN")}`;
   const grid = [0, 1, 2, 3].map(i => {
     const value = max - (max - min) * i / 3, yy = y(value);
-    return `<line x1="${pad.left}" y1="${yy}" x2="${width-pad.right}" y2="${yy}" stroke="#dfe3e7"/><text x="8" y="${yy+5}" font-size="15" fill="#60656b">₹${(value/100000).toFixed(1)}L</text>`;
+    return `<line x1="${pad.left}" y1="${yy}" x2="${width-pad.right}" y2="${yy}" stroke="#e3e7eb"/><text x="8" y="${yy+5}" font-size="15" fill="#606b76">${label(value)}</text>`;
   }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Historical portfolio value chart">${grid}<path d="${path}" fill="none" stroke="#202327" stroke-width="3"/><text x="${pad.left}" y="${height-10}" font-size="15" fill="#60656b">${points[0].date.slice(0,4)}</text><text x="${width-pad.right}" y="${height-10}" text-anchor="end" font-size="15" fill="#60656b">${points.at(-1).date.slice(0,4)}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Historical portfolio value chart">${grid}<path d="${path}" fill="none" stroke="#263746" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="${pad.left}" y="${height-10}" font-size="15" fill="#606b76">${points[0].date.slice(0,4)}</text><text x="${width-pad.right}" y="${height-10}" text-anchor="end" font-size="15" fill="#606b76">${points.at(-1).date.slice(0,4)}</text></svg>`;
 }
-
 function downloadReport() {
   if (!lastReport) return;
   const reportWindow = window.open("", "_blank");
@@ -187,40 +187,42 @@ function downloadReport() {
   const metrics = result.metrics;
   const selected = Object.keys(reportWeights);
   const allocationRows = selected.map(key => `<tr><td>${config.assets[key].label}</td><td>${config.assets[key].group}</td><td>${reportWeights[key]}%</td><td>${config.assets[key].unit}</td></tr>`).join("");
-  const priceHead = `<tr><th>Date</th>${selected.map(key => `<th>${config.assets[key].label}<br><small>${config.assets[key].unit}</small></th>`).join("")}</tr>`;
-  const priceRows = result.history.map(row => `<tr><td>${reportDate(row.date)}</td>${selected.map(key => `<td>${row.assetPrices[key] == null ? "—" : reportNumber(row.assetPrices[key])}</td>`).join("")}</tr>`).join("");
-  const returnHead = `<tr><th>Date</th><th>Portfolio daily return</th><th>Portfolio value (INR)</th>${selected.map(key => `<th>${config.assets[key].label}<br>daily return</th>`).join("")}</tr>`;
-  const returnRows = result.history.map(row => `<tr><td>${reportDate(row.date)}</td><td>${(row.portfolioReturn * 100).toFixed(4)}%</td><td>${reportNumber(row.portfolioValue)}</td>${selected.map(key => `<td>${(row.assetReturns[key] * 100).toFixed(4)}%</td>`).join("")}</tr>`).join("");
   const chartSvg = makeReportChart(result.chart);
   const safeTitle = "Portfolio Risk and Return Report";
   const reportHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${safeTitle}</title><style>
-    @page { size: A4 landscape; margin: 14mm; }
-    * { box-sizing:border-box; } body { margin:0; color:#202327; font:11pt Arial,sans-serif; }
-    h1 { margin:0 0 5px; font-size:25pt; letter-spacing:-.5px; } h2 { margin:22px 0 9px; font-size:15pt; }
-    p { margin:5px 0; color:#50565c; } .eyebrow { color:#69727b; font-size:9pt; font-weight:bold; letter-spacing:1.5px; }
-    .notice { margin:14px 0; padding:9px 12px; border-left:3px solid #25292d; background:#f2f4f6; }
-    .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
-    .stat { border:1px solid #dfe3e7; border-radius:7px; padding:10px; } .stat span { display:block; color:#69727b; font-size:9pt; margin-bottom:5px; } .stat strong { font-size:13pt; }
-    .chart { margin-top:10px; border:1px solid #e4e7ea; border-radius:7px; padding:10px; } .chart svg { width:100%; height:250px; }
-    table { width:100%; border-collapse:collapse; font-size:8pt; } th,td { border-bottom:1px solid #dfe3e7; padding:5px 6px; text-align:right; vertical-align:top; }
-    th { background:#f1f3f5; color:#30363b; font-size:7.5pt; text-align:right; } th:first-child, td:first-child { text-align:left; }
-    small { color:#69727b; font-weight:normal; } .page-break { break-before:page; } .foot { margin-top:12px; font-size:8.5pt; }
-    tr { break-inside:avoid; } thead { display:table-header-group; }
-    .section-note { margin-bottom:8px; font-size:9pt; }
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing:border-box; } body { max-width:900px; margin:0 auto; color:#202a33; font:10.5pt Arial,sans-serif; line-height:1.45; }
+    .masthead { display:flex; align-items:center; justify-content:space-between; padding:0 0 14px; border-bottom:2px solid #263746; }
+    .brand { color:#263746; font-weight:700; font-size:11pt; letter-spacing:.2px; } .brand-mark { display:inline-block; margin-right:7px; width:9px; height:9px; border-radius:50%; background:#b08b57; }
+    .report-type { color:#687581; font-size:8pt; font-weight:700; letter-spacing:1.4px; }
+    h1 { margin:22px 0 5px; color:#202a33; font-size:24pt; line-height:1.15; letter-spacing:-.6px; } h2 { margin:20px 0 10px; font-size:14pt; color:#263746; }
+    p { margin:5px 0; color:#596672; } .period { font-size:10pt; }
+    .notice { margin:14px 0 18px; padding:10px 13px; border:1px solid #e0e5e9; border-left:3px solid #b08b57; border-radius:5px; background:#f6f7f8; color:#45515c; font-size:9pt; }
+    .summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .stat { min-height:66px; border:1px solid #dfe4e8; border-radius:6px; padding:10px 11px; background:#fff; }
+    .stat span { display:block; color:#687581; font-size:8.5pt; margin-bottom:4px; } .stat strong { color:#202a33; font-size:12pt; }
+    .chart { border:1px solid #dfe4e8; border-radius:7px; padding:9px 10px; background:#fff; } .chart svg { width:100%; height:auto; display:block; }
+    .allocation { border:1px solid #dfe4e8; border-radius:7px; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; font-size:9pt; } th,td { border-bottom:1px solid #e7eaed; padding:9px 11px; text-align:left; }
+    th { background:#f1f3f5; color:#485661; font-size:8pt; font-weight:700; letter-spacing:.3px; } td:nth-child(3), th:nth-child(3) { text-align:right; }
+    tbody tr:last-child td { border-bottom:0; } .weight { font-weight:700; color:#263746; }
+    .foot { margin-top:14px; padding-top:10px; border-top:1px solid #e3e7eb; font-size:8pt; line-height:1.5; color:#687581; }
+    .footer-line { display:flex; justify-content:space-between; gap:14px; margin-top:12px; color:#87919a; font-size:7.5pt; }
+    @media print { body { max-width:none; } .stat, .chart, .allocation { break-inside:avoid; } }
     </style></head><body>
-    <p class="eyebrow">HISTORICAL PORTFOLIO ANALYSIS</p><h1>${safeTitle}</h1>
-    <p>${reportDate(startDate)} – ${reportDate(endDate)} · ${result.rows.toLocaleString("en-IN")} shared daily observations</p>
-    <p class="notice"><strong>Historical analysis only.</strong> This report describes past data and is not investment advice or a prediction of future returns.</p>
+    <header class="masthead"><div class="brand"><span class="brand-mark"></span>Portfolio Risk &amp; Return Explorer</div><div class="report-type">PORTFOLIO REPORT</div></header>
+    <h1>Portfolio Risk &amp; Return Report</h1>
+    <p class="period">${reportDate(startDate)} – ${reportDate(endDate)} &nbsp;·&nbsp; ${result.rows.toLocaleString("en-IN")} shared daily observations</p>
+    <p class="notice"><strong>Historical analysis only.</strong> This report describes past data. It is not investment advice or a prediction of future returns.</p>
     <h2>Portfolio results</h2><div class="summary">
       <div class="stat"><span>Starting value</span><strong>${money(startingValue)}</strong></div><div class="stat"><span>Ending value</span><strong>${money(metrics.endingValue)}</strong></div><div class="stat"><span>Total return</span><strong>${(metrics.totalReturn*100).toFixed(2)}%</strong></div>
       <div class="stat"><span>CAGR</span><strong>${(metrics.cagr*100).toFixed(2)}%</strong></div><div class="stat"><span>Annualized volatility</span><strong>${(metrics.volatility*100).toFixed(2)}%</strong></div><div class="stat"><span>Maximum drawdown</span><strong>${(metrics.maxDrawdown*100).toFixed(2)}%</strong></div>
-      <div class="stat"><span>Sharpe ratio</span><strong>${metrics.sharpe.toFixed(2)}</strong></div><div class="stat"><span>Calculation basis</span><strong>Daily close returns</strong></div><div class="stat"><span>Risk-free assumption</span><strong>0%</strong></div>
+      <div class="stat"><span>Sharpe ratio</span><strong>${metrics.sharpe.toFixed(2)}</strong></div><div class="stat"><span>Return basis</span><strong>Daily close returns</strong></div><div class="stat"><span>Risk-free assumption</span><strong>0%</strong></div>
     </div>
     <h2>Portfolio growth</h2><div class="chart">${chartSvg}</div>
-    <h2>Selected assets and weights</h2><table><thead><tr><th>Asset</th><th>Asset class</th><th>Portfolio weight</th><th>Price unit</th></tr></thead><tbody>${allocationRows}</tbody></table>
-    <p class="foot">Source: Yahoo Finance data downloaded using yfinance. Prices use daily Close without adjustment. Index returns are historical proxies; dividends, fees, taxes and slippage are not included. Crypto weekend returns are excluded because only shared dates are used.</p>
-    <section class="page-break"><p class="eyebrow">FULL HISTORICAL DATA</p><h1>Daily asset closing prices</h1><p class="section-note">Daily closing prices for the selected assets. Values use each asset’s unit shown in the column heading.</p><table><thead>${priceHead}</thead><tbody>${priceRows}</tbody></table></section>
-    <section class="page-break"><p class="eyebrow">FULL HISTORICAL DATA</p><h1>Daily returns and portfolio value</h1><p class="section-note">Returns are shown as percentages. Portfolio value starts at ${money(startingValue)} and compounds using the selected weights.</p><table><thead>${returnHead}</thead><tbody>${returnRows}</tbody></table></section>
+    <h2>Selected assets and weights</h2><div class="allocation"><table><thead><tr><th>Asset</th><th>Asset class</th><th>Portfolio weight</th><th>Price unit</th></tr></thead><tbody>${allocationRows}</tbody></table></div>
+    <p class="foot">Source: Yahoo Finance data downloaded using yfinance. Prices use daily Close without adjustment. Index returns are historical proxies. Dividends, fees, taxes and slippage are not included. Only dates shared across the selected assets are used.</p>
+    <div class="footer-line"><span>Prepared for learning and historical analysis</span><span>Past performance does not predict future results</span></div>
     <script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>`;
   reportWindow.document.open();
   reportWindow.document.write(reportHtml);
