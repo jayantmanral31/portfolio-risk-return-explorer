@@ -1,12 +1,22 @@
 # Portfolio Risk & Return Explorer
 
-A small learning project for building a sample portfolio and seeing how it would have behaved in the past. Pick assets, set weights, choose dates and a starting amount, then see a chart and risk and return results. You can also save a short, polished PDF report.
+An end-to-end data analysis project that turns historical market CSV files into a cleaned dataset, checks the results, calculates portfolio measures, and presents the findings in an interactive website and PDF report. It uses Python and SQLite for repeatable processing, with Excel for a second review of the exported results.
 
 **This is a historical learning tool. It does not predict future results or give investment advice.**
 
 - **Website:** https://jayantmanral31.github.io/portfolio-risk-return-explorer/
 - **API:** https://portfolio-risk-return-explorer.onrender.com
 - **GitHub:** https://github.com/jayantmanral31/portfolio-risk-return-explorer
+
+## Data analyst skills shown
+
+- **Data collection and preparation:** work with historical CSV files from multiple asset classes.
+- **Data cleaning:** fix data types, remove unusable records, check positive prices, and handle duplicate dates.
+- **Data quality checks:** compare row counts and date ranges, confirm shared dates, and review the output in Excel.
+- **Excel analysis:** inspect exported data, check totals and summary statistics, and use PivotTables to explore results by year.
+- **Python and pandas:** create a repeatable workflow for cleaning, combining, and calculating data.
+- **SQL and SQLite:** store the clean data in tables and query only the assets and dates needed for a calculation.
+- **Analysis and reporting:** calculate return and risk measures, draw a chart, and create a PDF summary.
 
 ## What the website does
 
@@ -103,6 +113,37 @@ Daily return = (Today's closing price / Previous closing price) - 1
 ```
 
 For example, `0.01` means a 1% increase and `-0.02` means a 2% decrease. The first date has no previous price, so it cannot have a daily return.
+
+## Excel review and PivotTable workflow
+
+Python does the repeatable data cleaning. Excel is useful as a separate visual check of the files Python creates. The exported `equal_weight_example.csv` was opened in Excel to review its `Date`, `Daily_Return`, and `Portfolio_Value` columns. The portfolio-value cells were also selected to review Excel's count, average, and sum summary. This is a quick check alongside the Python output, not a replacement for the code checks.
+
+For another Excel quality check, open `combined_close_prices.csv` or `daily_returns.csv`, select the data, and press **Ctrl+T** to make an Excel Table. Filters then make it easier to inspect dates, blanks, and unusual values. Helpful checks include:
+
+| Check | Example Excel formula or action | What it helps find |
+|---|---|---|
+| Count numeric prices | `=COUNT(B2:B2183)` | Whether prices were imported as numbers. |
+| Find blank prices | `=COUNTBLANK(B2:B2183)` | Missing values in a price column. |
+| Check date range | `=MIN(A2:A2183)` and `=MAX(A2:A2183)` | The first and last dates in the file. |
+| Find duplicate dates | Add a helper column with `=IF(COUNTIF($A:$A,A2)>1,"Duplicate","OK")` | Dates that occur more than once. |
+| Check portfolio value | `=previous_value*(1+daily_return)` | Whether the running value follows the return formula. |
+
+The row numbers in these examples are illustrative; use the last row in the file you opened. In `equal_weight_example.csv`, column A is Date, B is Daily_Return, and C is Portfolio_Value.
+
+### Example PivotTable summary
+
+A PivotTable can show how the equal-weight example changed over time:
+
+1. Open `equal_weight_example.csv` in Excel and select a cell in the data.
+2. Choose **Insert → PivotTable**.
+3. Put `Date` in **Rows**. In the PivotTable, group the dates by **Years**.
+4. Put `Daily_Return` in **Values** and set it to **Average**.
+5. Put `Date` in **Values** again and set it to **Count** to see how many observations are in each year.
+6. Add `Portfolio_Value` to **Values** and set it to **Min** and **Max** to see the value range in each year.
+
+This summary helps compare years and spot missing observations or unusual periods. Daily returns should not simply be added to get annual portfolio performance, because returns compound. To show yearly portfolio growth, compare the first and last portfolio values for each year.
+
+The repository contains the CSV and SQLite outputs, not a separate Excel workbook. The PivotTable steps above describe a repeatable Excel analysis of the exported data.
 
 ## How the calculator works
 
@@ -232,4 +273,4 @@ The GitHub Pages workflow is set to deploy when files inside `web/` are pushed t
 
 ## Short interview explanation
 
-> I built a portfolio history website with HTML, CSS, JavaScript, Python, and SQLite. A Python script cleans and joins historical asset prices and calculates daily returns. The browser lets a user choose assets, weights, dates, and a starting amount. The Python API checks the inputs, calculates weighted daily portfolio returns, compounds the value over time, and calculates return and risk measures. The website displays a chart and lets the user save a summary PDF. The front end is published with GitHub Pages and the API runs on Render.
+> I built an end-to-end data analysis project using Python, pandas, SQLite, Excel, and a web dashboard. I cleaned and validated historical CSV data in Python, joined records on shared dates, and created daily returns. I reviewed the exported results in Excel and used summary statistics as a second check; I also documented a PivotTable workflow for comparing yearly observations and returns. The website lets a user choose assets and weights, and the Python API calculates portfolio growth, return, and risk measures. The dashboard includes a chart and a PDF summary. The website is hosted on GitHub Pages and the API runs on Render.
