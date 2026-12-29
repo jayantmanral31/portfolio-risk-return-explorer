@@ -1,4 +1,4 @@
-const API_BASE = window.PORTFOLIO_API_BASE || "";
+const API_BASE = window.PORTFOLIO_API_BASE || "https://portfolio-risk-return-explorer.onrender.com";
 const examples = {
   beginner: {Nifty_50:35, Bank_Nifty:15, Gold:30, Silver:20},
   intermediate: {Nifty_50:35, Bank_Nifty:20, Gold:20, Silver:10, Bitcoin:10, Ethereum:5},
@@ -144,6 +144,7 @@ document.addEventListener("click", event => {
 });
 window.addEventListener("resize", () => { if (lastChart.length) chart(lastChart); });
 loadConfig().catch(error => { message.textContent = `Could not load data: ${error.message}`; message.classList.add("error"); });
+
 
 
 
