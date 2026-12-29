@@ -100,6 +100,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
     def do_POST(self):
         try:
             size = int(self.headers.get("Content-Length", 0))
@@ -115,4 +121,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     print(f"Open http://127.0.0.1:{PORT} in your browser")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+
+
 
